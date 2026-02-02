@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Type Master - Ultra Edition</title>
+    <style>
+        :root { --main: #00ffcc; --bg: #0d1117; --card: #161b22; }
+        body { background: var(--bg); color: white; font-family: 'Consolas', 'Courier New', monospace; margin: 0; padding: 20px; text-align: center; }
+        .app { max-width: 1200px; margin: auto; background: var(--card); padding: 40px; border-radius: 20px; border: 1px solid #30363d; box-shadow: 0 0 100px rgba(0,255,204,0.1); }
+        
+        #word-display { font-size: 50px; margin: 40px 0; min-height: 80px; letter-spacing: 5px; font-weight: bold; white-space: pre-wrap; }
+        .correct { color: var(--main); text-shadow: 0 0 15px var(--main); }
+        .wrong { color: #ff4d4d; border-bottom: 4px solid #ff4d4d; background: rgba(255, 77, 77, 0.1); }
+        .pending { color: #484f58; }
+
+        .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        select, button { background: #21262d; color: var(--main); border: 1px solid var(--main); padding: 15px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 18px; }
+        button:hover { background: var(--main); color: #000; box-shadow: 0 0 20px var(--main); }
+        
+        #input-field { position: absolute; opacity: 0; pointer-events: none; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 50px; padding-top: 30px; border-top: 1px solid #333; }
+        .stat-item { display: flex; flex-direction: column; font-size: 14px; color: #8b949e; }
+        .stat-val { font-size: 28px; color: var(--main); font-weight: bold; }
+        .keyboard-info { margin-top: 20px; font-size: 14px; color: #555; }
+    </style>
+</head>
+<body onclick="document.getElementById('input-field').focus()">
+
+<div class="app">
+    <h1>GLOBAL TYPE MASTER PRO v3.0</h1>
+    
+    <div class="menu">
+        <select id="langSelect" onchange="initApp()">
+            <option value="de">🇩🇪 DEUTSCH (QWERTZ)</option>
+            <option value="en">🇺🇸 ENGLISH (QWERTY)</option>
+            <option value="hu">🇭🇺 MAGYAR (QWERTZ-HU)</option>
+            <option value="fr">🇫🇷 FRANÇAIS (AZERTY)</option>
+            <option value="es">🇪🇸 ESPAÑOL</option>
+            <option value="it">🇮🇹 ITALIANO</option>
+            <option value="tr">🇹🇷 TÜRKÇE</option>
+            <option value="pl">🇵🇱 POLSKI</option>
+            <option value="ru">🇷🇺 RUSSKIY (ЙЦУКЕН)</option>
+            <option value="pt">🇵🇹 PORTUGUÊS</option>
+            <option value="nl">🇳🇱 NEDERLANDS</option>
+            <option value="sv">🇸🇪 SVENSKA</option>
+            <option value="fi">🇫🇮 SUOMI</option>
+            <option value="da">🇩🇰 DANSK</option>
+        </select>
+        <button onclick="setMode('learn')">📖 LERN-MODUS (ALLE ZEICHEN)</button>
+        <button onclick="setMode('train')">⚡ TRAINING-MODUS (WÖRTER)</button>
+    </div>
+
+    <div id="word-display">LADE DATENBANK...</div>
+    <input type="text" id="input-field" autofocus autocomplete="off">
+
+    <div class="stats-grid">
+        <div class="stat-item">ANSCHLÄGE <span class="stat-val" id="hits">0</span></div>
+        <div class="stat-item">FEHLER <span class="stat-val" id="errors">0</span></div>
+        <div class="stat-item">MODUS <span class="stat-val" id="mode-text">TRAINING</span></div>
+        <div class="stat-item">LAYOUT <span class="stat-val" id="layout-text">QWERTZ</span></div>
+    </div>
+    
+    <div class="keyboard-info">Tippe das Wort oder das Zeichen. Drücke keine Enter-Taste.</div>
+</div>
+
+<script>
+// Massive Konfiguration für alle Sprachen & Sonderzeichen
+const langConfig = {
+    de: { layout: "QWERTZ", chars: "abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß0123456789!\"§$%&/()=?*+#'-_.,:;<>|@€", words: ["Abendessen", "Bildschirm", "Computer", "Donaudampfschiff", "Elektronik", "Feierabend", "Gerechtigkeit", "Hauptstadt", "Informatik", "Jahrhundert", "Kühlschrank", "Leidenschaft", "Mannschaft", "Nachhaltigkeit", "Oberfläche", "Programmierung", "Qualität", "Reißverschluss", "Schifffahrt", "Technologie", "Umwelt", "Verantwortung", "Wirtschaft", "Zusammenarbeit", "Bratwurst", "Feierabend", "Gartenbau", "Handschuh", "Immobilien", "Jugendherberge", "Kraftwagen", "Lebensmittel", "Meisterschaft", "Naturwissenschaft", "Öffentlichkeit", "Parkplatz", "Quellcode", "Rathaus", "Sicherheit", "Trinkwasser", "Unternehmen", "Versicherung", "Werkstatt", "Zentimeter"] },
+    hu: { layout: "QWERTZ-HU", chars: "aábcdeéfghiíjklmnoóöőpqrstuúüűvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"§$%&/()=?*+#'-_.,:;<>|@€", words: ["számítógép", "billentyűzet", "magyarország", "gyakorlás", "sebesség", "türelem", "fejlődés", "eredmény", "tanulás", "pontosság", "ügyesség", "nyelvvizsga", "lehetőség", "különbség", "rendszer", "alkalmazás", "feladat", "megoldás", "információ", "tudomány", "közösség", "vállalkozás", "szerkezet", "folyamat", "kapcsolat", "vélemény", "segítség", "élmény", "világítótorony", "várakozás", "szabadság", "boldogság", "emlékezet", "természet", "irodalom", "történelem", "matematika", "fizika", "kémia", "biológia", "földrajz", "művészet"] },
+    en: { layout: "QWERTY", chars: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[{]}\\|;:'\",.<>/?", words: ["keyboard", "mountain", "experience", "language", "challenge", "discovery", "lightning", "network", "everything", "knowledge", "structure", "frequency", "environment", "beautiful", "impossible", "government", "university", "technology", "information", "celebration", "adventure", "successful", "different", "important", "business", "community", "education", "president", "understand", "strength", "morning", "everything", "something", "sometimes", "anywhere", "together", "children", "possible", "actually", "probably"] },
+    fr: { layout: "AZERTY", chars: "abcdefghijklmnopqrstuvwxyzàâéèêëîïôûùçABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!§/()=?*+#'-_.,:;", words: ["clavier", "ordinateur", "apprentissage", "vitesse", "maison", "travail", "développement", "français", "histoire", "gouvernement", "monde", "doigt", "système", "mot", "vitesse", "pratique", "programmation", "apprentissage"] },
+    es: { layout: "QWERTY-ES", chars: "abcdefghijklmnopqrstuvwxyzñáéíóúüABCDEFGHIJKLMNOPQRSTUVWXYZÑ0123456789!\"·$%&/()=?¿¡*+#'-_.,:;", words: ["teclado", "computadora", "velocidad", "español", "ejercicio", "mañana", "corazón", "biblioteca", "estación", "felicidad", "viaje", "mundo", "palabra", "tiempo", "persona", "trabajo", "sistema", "bonito"] },
+    it: { layout: "QWERTY-IT", chars: "abcdefghijklmnopqrstuvwxyzàèéìòùABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"£$%&/()=?^*-+._,:;", words: ["tastiera", "velocità", "esercizio", "linguaggio", "imparare", "mondo", "parola", "tempo", "persona", "lavoro", "sistema", "bello", "giorno", "città", "ragazzo", "studiare"] },
+    tr: { layout: "Q-TURK", chars: "abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ0123456789!\"§%&/()=?_-", words: ["klavye", "hız", "öğrenme", "çalışma", "bilgisayar", "insan", "zaman", "dünya", "kelime", "hayat", "şehir", "başarı", "sistem", "yazılım", "kitap", "deniz"] },
+    pl: { layout: "QWERTY-PL", chars: "aąbcćdeęfghijklłmnñoópqrstuvwxyzźżAĄBCĆDEĘFGHJKLŁMNÑOÓPQRSTUVWXYZŹŻ0123456789", words: ["klawiatura", "szybkość", "nauka", "ćwiczenie", "język", "świat", "słowo", "czas", "ludzie", "miasto", "polska", "praca", "komputer", "system", "życie", "szkoła"] },
+    ru: { layout: "ЙЦУКЕН", chars: "йцукенгшщзхъфывапролджэячсмитьбюёЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСMITЬБЮЁ0123456789", words: ["клавиатура", "скорость", "обучение", "практика", "система", "человек", "время", "мир", "слово", "жизнь", "город", "успех", "программа", "работа", "день", "книга"] },
+    pt: { layout: "QWERTY-PT", chars: "abcdefghijklmnopqrstuvwxyzáàâãçéêíóôõúABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"#$%&/()=?", words: ["teclado", "velocidade", "aprendizagem", "computador", "exercício", "mundo", "palavra", "tempo", "pessoa", "trabalho", "sistema", "bonito", "dia", "cidade", "computador"] },
+    nl: { layout: "QWERTY-NL", chars: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", words: ["toetsenbord", "snelheid", "oefening", "taal", "computer", "wereld", "woord", "tijd", "mens", "stad", "nederland", "werk", "systeem", "leven", "dag"] },
+    sv: { layout: "QWERTY-SE", chars: "abcdefghijklmnopqrstuvwxyzåäöABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ0123456789!\"#", words: ["tangentbord", "hastighet", "övning", "språk", "dator", "värld", "ord", "tid", "människa", "stad", "sverige", "arbete", "system", "liv", "dag"] },
+    fi: { layout: "QWERTY-FI", chars: "abcdefghijklmnopqrstuvwxyzåäöABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ0123456789", words: ["näppäimistö", "nopeus", "harjoitus", "kieli", "tietokone", "maailma", "sana", "aika", "ihminen", "kaupunki", "suomi", "työ", "järjestelmä", "elämä", "päivä"] },
+    da: { layout: "QWERTY-DK", chars: "abcdefghijklmnopqrstuvwxyzæøåABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ0123456789", words: ["tastatur", "hastighed", "øvelse", "sprog", "computer", "verden", "ord", "tid", "menneske", "by", "danmark", "arbejde", "system", "liv", "dag"] }
+};
+
+let mode = 'train';
+let lang = 'de';
+let target = "";
+let inputStr = "";
+let hitCount = 0;
+let errCount = 0;
+
+function initApp() {
+    lang = document.getElementById('langSelect').value;
+    document.getElementById('layout-text').innerText = langConfig[lang].layout;
+    next();
+}
+
+function setMode(m) {
+    mode = m;
+    document.getElementById('mode-text').innerText = m === 'learn' ? 'LERNEN' : 'TRAINING';
+    next();
+}
+
+function next() {
+    const config = langConfig[lang];
+    if (mode === 'learn') {
+        // Im Lernmodus kommen alle Tastaturzeichen einzeln dran
+        target = config.chars[Math.floor(Math.random() * config.chars.length)];
+    } else {
+        // Im Training kommen die Wörter dran
+        target = config.words[Math.floor(Math.random() * config.words.length)];
+    }
+    inputStr = "";
+    document.getElementById('input-field').value = "";
+    render();
+}
+
+function render() {
+    let html = "";
+    for (let i = 0; i < target.length; i++) {
+        if (i < inputStr.length) {
+            html += `<span class="${inputStr[i] === target[i] ? 'correct' : 'wrong'}">${target[i]}</span>`;
+        } else {
+            html += `<span class="pending">${target[i]}</span>`;
+        }
+    }
+    document.getElementById('word-display').innerHTML = html;
+}
+
+document.getElementById('input-field').addEventListener('input', (e) => {
+    inputStr = e.target.value;
+    render();
+    if (inputStr === target) {
+        hitCount += target.length;
+        document.getElementById('hits').innerText = hitCount;
+        next();
+    } else if (inputStr.length > 0 && inputStr[inputStr.length-1] !== target[inputStr.length-1]) {
+        errCount++;
+        document.getElementById('errors').innerText = errCount;
+    }
+});
+
+window.onload = initApp;
+</script>
+</body>
+</html>
